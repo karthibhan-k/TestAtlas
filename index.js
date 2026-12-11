@@ -2,12 +2,11 @@ const express=require('express');
 const mongoose=require('mongoose');
 require('dotenv').config();
 
-let app = express()
-app.use(express.json())
+const app = express();
+app.use(express.json());
 
 
 
-const mongoose = require('mongoose')
 let userSchema = mongoose.Schema({
     name: {
         type: String,
@@ -21,7 +20,7 @@ let userSchema = mongoose.Schema({
     },
     email: {
         type: String,
-        unique: [true, "Email already registered"],
+        unique: true,
         required: [true, "Please enter email"]
     },
     password: {
@@ -47,34 +46,53 @@ let userSchema = mongoose.Schema({
 let userModel = mongoose.model("Users", userSchema);
 
 
-app.post("/register",(req,res)=>{
-    let body = req.body;
-    userModel.create(body)
-    .then(()=>("User registered"))
-    .catch((err)=>console.log(err))
-})
+app.get("/", (req, res) => {
+    res.json({ status: "ok" });
+});
 
-app.get("/users",(req,res)=>{
-    userModel.find()
-    .then((data)=>res.send(data))
-    .catch((err)=>console.log(err))
-})
+app.post("/register", async (req, res) => {
+    try {
+        const user = await userModel.create(req.body);
+        res.status(201).json({ message: "User registered", user });
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(409).json({ message: "Email already registered" });
+        }
+        res.status(400).json({
+            message: "Unable to register user",
+            error: err.message
+        });
+    }
+});
 
-module.exports = userModel;
+app.get("/users", async (req, res) => {
+    try {
+        const users = await userModel.find();
+        res.json(users);
+    } catch (err) {
+        res.status(500).json({
+            message: "Unable to retrieve users",
+            error: err.message
+        });
+    }
+});
+
+module.exports = app;
 
 
+async function startServer() {
+    try {
+        await mongoose.connect(process.env.MONGO_URI);
+        console.log("Atlas database connected");
 
+        const port = process.env.PORT || 3000;
+        app.listen(port, () => {
+            console.log(`Server is running on port ${port}`);
+        });
+    } catch (err) {
+        console.error("Failed to connect to Atlas database:", err.message);
+        process.exit(1);
+    }
+}
 
-
-
-mongoose.connect(process.env.MONGO_URI)
-.then(()=>{
-    console.log("Atlas database connected")
-})
-.catch((err)=>{
-    console.log(err)
-})
-
-app.listen(process.env.port||3000,()=>{
-    console.log("Server is running on port 3000")
-})
+startServer();
