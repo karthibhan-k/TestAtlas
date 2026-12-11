@@ -36,7 +36,7 @@ let userModel = mongoose.model("Users", userSchema);
 app.post("/register",(req,res)=>{
     let body = req.body;
     userModel.create(body)
-    .then(()=>("User registered"))
+    .then(()=>res.send("User registered"))
     .catch((err)=>console.log(err))
 })
 
